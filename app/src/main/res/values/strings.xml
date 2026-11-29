@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">电视语音输入</string>
+    <string name="hold_to_speak">按住说话</string>
+    <string name="listening">正在听...</string>
+    <string name="send_to_tv">发送到电视</string>
+    <string name="clear">清空</string>
+    <string name="tv_ip_hint">电视 IP（如 192.168.1.100）</string>
+    <string name="gemini_key_hint">Gemini API Key（可选）</string>
+    <string name="use_gemini">用 Gemini 优化指令</string>
+</resources>
