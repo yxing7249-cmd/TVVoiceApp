@@ -3,11 +3,12 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:   # 允许手动点击运行
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,31 +21,58 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'tools platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Grant execute permission for gradlew (if exists)
+      - name: Accept Android licenses
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-          fi
+          yes | sdkmanager --licenses || true
 
-      - name: Generate Gradle Wrapper if missing
+      - name: Create local.properties
         run: |
-          if [ ! -f ./gradlew ]; then
-            gradle wrapper --gradle-version 8.4
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+
+      - name: Generate Gradle Wrapper
+        run: |
+          gradle wrapper --gradle-version 8.7 --distribution-type all || true
+          if [ ! -f gradlew ]; then
+            # fallback: create minimal wrapper properties
+            mkdir -p gradle/wrapper
+            cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
+            distributionBase=GRADLE_USER_HOME
+            distributionPath=wrapper/dists
+            distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
+            networkTimeout=10000
+            validateDistributionUrl=true
+            zipStoreBase=GRADLE_USER_HOME
+            zipStorePath=wrapper/dists
+            EOF
           fi
+          chmod +x gradlew 2>/dev/null || true
 
       - name: Build Debug APK
         run: |
-          ./gradlew assembleDebug --stacktrace || gradle assembleDebug --stacktrace
+          if [ -f ./gradlew ]; then
+            ./gradlew assembleDebug --stacktrace --info
+          else
+            gradle assembleDebug --stacktrace --info
+          fi
 
-      - name: Upload APK Artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: TVVoiceApp-debug
           path: |
-            app/build/outputs/apk/debug/*.apk
-            **/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/**/*.apk
+            **/outputs/apk/**/*.apk
           if-no-files-found: warn
 
-      - name: List APK files
-        run: find . -name "*.apk" -type f || true
+      - name: Show build result
+        if: always()
+        run: |
+          echo "=== APK files ==="
+          find . -name "*.apk" -type f || echo "No APK found"
+          echo "=== Project structure ==="
+          ls -la
+          ls -la app/ 2>/dev/null || true
