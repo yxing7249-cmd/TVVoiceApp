@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     steps:
       - name: Checkout
@@ -19,60 +20,58 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'tools platform-tools platforms;android-34 build-tools;34.0.0'
 
-      - name: Accept Android licenses
-        run: |
-          yes | sdkmanager --licenses || true
+      - name: Accept licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Create local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Generate Gradle Wrapper
+      - name: Make gradlew executable
+        run: chmod +x gradlew || true
+
+      - name: Download gradle-wrapper.jar if missing
         run: |
-          gradle wrapper --gradle-version 8.7 --distribution-type all || true
-          if [ ! -f gradlew ]; then
-            # fallback: create minimal wrapper properties
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Downloading gradle-wrapper.jar..."
             mkdir -p gradle/wrapper
-            cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
-            distributionBase=GRADLE_USER_HOME
-            distributionPath=wrapper/dists
-            distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
-            networkTimeout=10000
-            validateDistributionUrl=true
-            zipStoreBase=GRADLE_USER_HOME
-            zipStorePath=wrapper/dists
-            EOF
+            curl -sL -o gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v8.7.0/gradle/wrapper/gradle-wrapper.jar || \
+            curl -sL -o gradle/wrapper/gradle-wrapper.jar \
+              https://github.com/gradle/gradle/raw/v8.7.0/gradle/wrapper/gradle-wrapper.jar || true
           fi
-          chmod +x gradlew 2>/dev/null || true
+          ls -la gradle/wrapper/ || true
 
       - name: Build Debug APK
         run: |
-          if [ -f ./gradlew ]; then
-            ./gradlew assembleDebug --stacktrace --info
+          if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew assembleDebug --stacktrace --no-daemon
           else
-            gradle assembleDebug --stacktrace --info
+            echo "Using system gradle..."
+            gradle assembleDebug --stacktrace --no-daemon
           fi
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: TVVoiceApp-debug
-          path: |
-            app/build/outputs/apk/**/*.apk
-            **/outputs/apk/**/*.apk
-          if-no-files-found: warn
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
-      - name: Show build result
-        if: always()
+      - name: Debug on failure
+        if: failure()
         run: |
-          echo "=== APK files ==="
-          find . -name "*.apk" -type f || echo "No APK found"
-          echo "=== Project structure ==="
-          ls -la
-          ls -la app/ 2>/dev/null || true
+          echo "==== Project files ===="
+          find . -type f | head -50
+          echo "==== Gradle wrapper ===="
+          ls -la gradle/wrapper/ || true
+          echo "==== local.properties ===="
+          cat local.properties || true
