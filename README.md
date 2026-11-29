@@ -1,64 +1,61 @@
 # 电视语音输入 App（支持 Gemini）
 
-这是一个完整的 **Android 原生应用** 源码，实现：
+手机语音输入 + Gemini 优化指令 + 发送到安卓电视/盒子。
 
-1. **手机语音输入**（按住麦克风说话）
-2. **调用 Gemini 1.5 Flash** 优化/理解你的语音指令
-3. **一键发送到电视**（兼容 TVRemoteIME 等跨屏输入法）
+> **重要说明**：  
+> 想要「手机麦克风直接唤醒电视自带的语音助手」（像官方 Google TV 遥控器那样），目前最稳定、最好用的方式是直接安装官方 **Google TV** 应用。  
+> 本项目目前实现的是：手机语音识别 →（可选）Gemini 优化 → 发送文字到电视输入法（TVRemoteIME）。
 
-## 功能亮点
+---
 
-- 按住说话，实时显示识别结果
-- 可选开启 Gemini，把口语变成更精准的电视指令
+## 最简单安装方式（推荐）—— GitHub Actions 自动打包
+
+1. 打开仓库：https://github.com/yxing7249-cmd/TVVoiceApp
+2. 点击上方 **Actions** 标签
+3. 左侧选择 **Build APK**
+4. 点击右侧 **Run workflow** → Run workflow
+5. 等待跑完（大约 3~6 分钟）
+6. 进入刚完成的运行记录，在底部 **Artifacts** 里下载 `TVVoiceApp-debug`
+7. 解压得到 `.apk` 文件，传到手机直接安装即可（需允许未知来源）
+
+以后每次我更新代码，你都可以重新跑一次 workflow 拿到最新 APK。
+
+---
+
+## 功能
+
+- 按住麦克风说话（中文语音识别）
+- 可选调用 **Gemini 1.5 Flash** 优化口语指令
+- 一键发送到电视（兼容 TVRemoteIME）
 - 自动保存电视 IP 和 API Key
-- 深色现代 Material Design 界面
-- 支持中文语音识别
 
-## 如何自己编译安装
+## 电视端准备
 
-### 准备工作
+1. 安装 [TVRemoteIME](https://github.com/ylqf/TVRemoteIME)
+2. 设为默认输入法
+3. 手机和电视连同一个 Wi-Fi
+4. 在 App 里填写电视的 IP 地址
 
-1. 电脑安装 [Android Studio](https://developer.android.com/studio)（最新版）
-2. 手机开启「开发者选项」+ USB 调试
-3. 去 [Google AI Studio](https://aistudio.google.com/) 免费申请一个 Gemini API Key
+## 自己用 Android Studio 编译（可选）
 
-### 编译步骤
+```bash
+git clone https://github.com/yxing7249-cmd/TVVoiceApp.git
+```
 
-1. 用 Android Studio 打开本项目（File → Open → 选择克隆下来的文件夹）
-2. 等待 Gradle 同步完成
-3. 连接手机，点击绿色运行按钮，或 Build → Build Bundle(s) / APK(s) → Build APK(s)
-4. 安装到手机后，授予麦克风权限
+用 Android Studio 打开后直接运行即可。
 
-### 电视端准备（必须）
+## 关于「直接调用电视语音助手」
 
-推荐使用开源项目 **TVRemoteIME**：
+真正把手机麦克风音频实时流到电视、直接触发 Google Assistant / 语音搜索，需要实现完整的 Android TV Remote v2 协议（配对 + protobuf + 音频流）。  
+目前官方 **Google TV App**（手机端）已经完美支持这个功能，强烈推荐直接使用：
 
-- GitHub：https://github.com/ylqf/TVRemoteIME
-- 把 `IMEService-release.apk` 安装到安卓电视/盒子
-- 设置为默认输入法
-- 手机和电视必须在同一 Wi-Fi
-- 在 App 里填写电视的 IP 地址（一般在电视网络设置里可查看）
+- Android：搜索「Google TV」
+- iOS：搜索「Google TV」
 
-## 使用方法
+配对后按住麦克风图标即可直接调用电视语音助手。
 
-1. 打开 App，填写电视 IP
-2. （推荐）粘贴你的 Gemini API Key，并打开「用 Gemini 优化指令」开关
-3. 按住蓝色麦克风按钮说话
-4. 松开后等待识别（如果开了 Gemini 会再优化一次）
-5. 点击「发送到电视」
+如果后续你确实需要我继续完善本项目，做成支持完整语音流的遥控器，可以告诉我，我会继续迭代。
 
-## 注意事项
+---
 
-- Gemini API Key 请自己保管，不要分享
-- 如果发送失败，检查电视 IP 是否正确、TVRemoteIME 服务是否在运行（默认端口 9978）
-- 语音识别依赖 Google 服务，部分国行手机可能需要科学上网或使用其他语音引擎
-- 本项目仅供学习与个人使用
-
-## 技术栈
-
-- Kotlin + ViewBinding
-- Android SpeechRecognizer
-- OkHttp 调用 Gemini API
-- Material 3 设计
-
-有问题可以继续在这个仓库提 Issue 或问我。
+本项目仅供学习与个人使用。
